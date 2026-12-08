@@ -395,7 +395,7 @@ function renderBoard(mine){for(const ol of document.querySelectorAll('.lbList'))
     const nm=document.createElement('span');nm.className='nm';nm.textContent=b.name;
     const pt=document.createElement('span');pt.className='pt';pt.textContent=b.score.toLocaleString();
     const sm=document.createElement('small');sm.textContent=`level ${b.level}`;pt.append(sm);li.append(rk,nm,pt);ol.append(li)})}}
-const api=(path,opt={})=>fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/rest/v1/'+path,{...opt,headers:{apikey:CFG.supabaseAnonKey,Authorization:'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json',...(opt.headers||{})}});
+const api=(path,opt={})=>fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/rest/v1/'+path,{...opt,headers:{apikey:CFG.supabaseAnonKey,...(CFG.supabaseAnonKey.startsWith('eyJ')?{Authorization:'Bearer '+CFG.supabaseAnonKey}:{}),'Content-Type':'application/json',...(opt.headers||{})}});
 async function loadBoard(mine){
   if(!online){try{board=JSON.parse(localStorage.getItem('pooptoss-local')||'[]').map(clean)}catch(e){board=[]}
     setNote('Scores are saved on this phone only.');renderBoard(mine);return}
