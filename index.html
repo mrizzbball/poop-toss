@@ -59,8 +59,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .go.alt{background:#5a3a20;color:var(--ink);box-shadow:0 6px 0 #2a190d;font-size:20px}
 .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 .go:focus-visible,.btn-ic:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.lb{width:min(340px,100%);margin:0;padding:0;list-style:none;text-align:left;background:rgba(0,0,0,.25);border-radius:14px;overflow:hidden}
-.lb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.lb{position:relative;width:min(340px,100%);margin:0;padding:0;list-style:none;text-align:left;background:rgba(0,0,0,.25);border-radius:14px;overflow-y:auto;overscroll-behavior:contain;max-height:min(52vh,460px);flex:none}
+#over .lb{max-height:min(34vh,300px)}
+.lb li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
 .lb li:last-child{border-bottom:0}
 .lb .rk{font:400 18px "Luckiest Guy",Impact,sans-serif;color:var(--acc)}
 .lb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -123,7 +124,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <p id="overMsg"></p>
     <div class="big" id="final"></div>
     <p class="note" id="postNote"></p>
-    <h3>Top 10</h3>
+    <h3>Leaderboard</h3>
     <ol class="lb lbList"></ol>
     <button class="go" id="again">Try again</button>
   </div>
@@ -134,7 +135,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <button class="pu" data-k="homing" aria-label="Homing poop: next throw curves into the target">Aim<small>homing</small><span class="ct"></span></button>
   </div>
   <div class="ov" id="board" hidden>
-    <h2>Top 10</h2>
+    <h2>Leaderboard</h2>
     <ol class="lb lbList"></ol>
     <p class="note lbNote"></p>
     <button class="go alt" id="closeBoard">Back</button>
@@ -394,25 +395,26 @@ function renderBoard(mine){for(const ol of document.querySelectorAll('.lbList'))
     const rk=document.createElement('span');rk.className='rk';rk.textContent=i+1;
     const nm=document.createElement('span');nm.className='nm';nm.textContent=b.name;
     const pt=document.createElement('span');pt.className='pt';pt.textContent=b.score.toLocaleString();
-    const sm=document.createElement('small');sm.textContent=`level ${b.level}`;pt.append(sm);li.append(rk,nm,pt);ol.append(li)})}}
+    const sm=document.createElement('small');sm.textContent=`level ${b.level}`;pt.append(sm);li.append(rk,nm,pt);ol.append(li)});
+  const me=ol.querySelector('.me');if(me)ol.scrollTop=me.offsetTop-ol.clientHeight/2}}
 const api=(path,opt={})=>fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/rest/v1/'+path,{...opt,headers:{apikey:CFG.supabaseAnonKey,...(CFG.supabaseAnonKey.startsWith('eyJ')?{Authorization:'Bearer '+CFG.supabaseAnonKey}:{}),'Content-Type':'application/json',...(opt.headers||{})}});
 async function loadBoard(mine){
   if(!online){try{board=JSON.parse(localStorage.getItem('pooptoss-local')||'[]').map(clean)}catch(e){board=[]}
     setNote('Scores are saved on this phone only.');renderBoard(mine);return}
   try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
-    const r=await api('runs?select=name,score,level&order=score.desc,created_at.asc&limit=10',{signal:ctl.signal});clearTimeout(t);
-    if(!r.ok)throw 0;board=(await r.json()).map(clean);setNote('Every finished game is posted. Top 10 shown.')}
+    const r=await api('runs?select=name,score,level&order=score.desc,created_at.asc&limit=100',{signal:ctl.signal});clearTimeout(t);
+    if(!r.ok)throw 0;board=(await r.json()).map(clean);setNote('Top 100 scores. Scroll the list to see more.')}
   catch(e){setNote("The leaderboard can't be reached right now.")}
   renderBoard(mine)}
 async function submit(s,level){const pn=$('postNote');if(s<=0){pn.textContent='';loadBoard();return}
   const mine={name:myName(),score:s,level};
   if(!online){let l=[];try{l=JSON.parse(localStorage.getItem('pooptoss-local')||'[]')}catch(e){}
-    l.push(mine);l.sort((a,b)=>b.score-a.score);l=l.slice(0,10);try{localStorage.setItem('pooptoss-local',JSON.stringify(l))}catch(e){}
+    l.push(mine);l.sort((a,b)=>b.score-a.score);l=l.slice(0,100);try{localStorage.setItem('pooptoss-local',JSON.stringify(l))}catch(e){}
     pn.textContent=`Saved as ${mine.name}.`;await loadBoard(mine);return}
   pn.textContent=`Posting as ${mine.name}…`;
   try{const r=await api('runs',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(mine)});if(!r.ok)throw 0;
     await loadBoard(mine);const rank=board.findIndex(b=>b.name===mine.name&&b.score===s);
-    pn.textContent=rank>=0?`${mine.name}, you made the top 10 at #${rank+1}!`:`Posted as ${mine.name}.`}
+    pn.textContent=rank>=0?`${mine.name}, you're #${rank+1} on the leaderboard!`:`Posted as ${mine.name}.`}
   catch(e){pn.textContent="Couldn't post your score right now.";loadBoard(mine)}}
 $('topBtn').addEventListener('click',()=>loadBoard());
 loadBoard();
