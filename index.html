@@ -42,6 +42,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
   text-align:center;padding:20px;background:rgba(43,25,12,.8);backdrop-filter:blur(3px);overflow-y:auto}
 .ov[hidden]{display:none}
+.ov{justify-content:flex-start}.ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
+.acclaim{margin:14px 0 0;width:min(340px,100%);display:flex;flex-direction:column;align-items:center;gap:10px}
+.acclaim h3{text-align:center}
+.acclaim img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.acclaim figcaption{font-size:14px;opacity:.8}
 .ov h2{font:400 clamp(40px,12vw,68px)/1 "Luckiest Guy",Impact,sans-serif;margin:0;color:var(--acc);
   text-shadow:0 4px 0 var(--brn),0 8px 0 rgba(0,0,0,.3)}
 .ov h3{font:400 24px/1 "Luckiest Guy",Impact,sans-serif;margin:6px 0 0;color:var(--acc)}
@@ -118,6 +123,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
       <input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="e.g. Cheesehead Dan"></label>
     <button class="go" id="play">Let it fly</button>
     <p class="note" id="bestStart"></p>
+    <figure class="acclaim">
+      <h3>Critical Acclaim for Poop Toss</h3>
+      <img src="press/billy.jpg" width="1179" height="286" loading="lazy" alt="Text message from Billy: Not the best game I've ever played, not the worst…">
+      <figcaption>Billy, via text</figcaption>
+    </figure>
   </div>
   <div class="ov" id="over" hidden>
     <h2>Out of poop</h2>
