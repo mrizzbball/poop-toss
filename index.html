@@ -142,7 +142,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   </div>
   <div class="pups" id="pups" hidden>
     <button class="pu" data-k="triple" aria-label="Poop storm: next throw becomes a diamond of 25 poops">×25<small>storm</small><span class="ct"></span></button>
-    <button class="pu" data-k="big" aria-label="Big poop: next throw is bigger">Big<small>poop</small><span class="ct"></span></button>
+    <button class="pu" data-k="big" aria-label="Big poop: next throw is one giant poop">Big<small>poop</small><span class="ct"></span></button>
     <button class="pu" data-k="slow" aria-label="Slow motion for 10 seconds">Slow<small>10 sec</small><span class="ct"></span></button>
     <button class="pu" data-k="homing" aria-label="Homing poop: next throw curves into the target">Aim<small>homing</small><span class="ct"></span></button>
   </div>
@@ -245,7 +245,7 @@ let st='start',L=0,score=0,lives=3,T=null,D=null,B=null,flies=[],misses=[],parts
 let tStart=0,fastNext=false,cause='',inv={triple:0,big:0,slow:0,homing:0},pw={triple:false,big:false,homing:false},slowT=0,stateN=0;
 try{best=+localStorage.getItem('pooptoss-best')||0}catch(e){}
 $('bestStart').textContent=best?`Your best on this phone: ${best}`:'';
-const PU={homing:{n:'Homing poop',d:'Your next throw curves into the target.'},triple:{n:'Poop storm',d:'Your next throw becomes a diamond of 25 poops.'},big:{n:'Big poop',d:'Your next throw is huge and easier to land.'},slow:{n:'Slow motion',d:'Everything moves at half speed for 10 seconds.'}};
+const PU={homing:{n:'Homing poop',d:'Your next throw curves into the target.'},triple:{n:'Poop storm',d:'Your next throw becomes a diamond of 25 poops.'},big:{n:'Big poop',d:'Your next throw is one giant poop.'},slow:{n:'Slow motion',d:'Everything moves at half speed for 10 seconds.'}};
 const unit=()=>Math.min(W,H*.9);
 // side: 0 = whole width, -1 = left half, 1 = right half
 const bounds=(r,side=0)=>{let x0=r+10,x1=W-r-10;if(side<0)x1=Math.max(x0,W/2-r-6);if(side>0)x0=Math.min(x1,W/2+r+6);
@@ -284,7 +284,8 @@ function moveObj(o,dt){const r=o.r,b=bounds(r,o.side),cx=(b.x0+b.x1)/2,cy=Math.m
     else{const s=Math.min(d,v*dt);o.x+=dx/d*s;o.y+=dy/d*s}}}
 function moveT(dt){moveObj(T,dt);
   if(D){D.kind='sway';D.w=.75;moveObj(D,dt);D.y+=Math.sin(D.tm*1.4)*D.r*.15}}
-function hitState(s,x,y,r,px,py,e){for(let i=0;i<9;i++){const a=i*Math.PI/4,qx=(px+(i?Math.cos(a)*e:0)-x)/r,qy=(py+(i?Math.sin(a)*e:0)-y)/r;
+function hitState(s,x,y,r,px,py,e){const pts=[[0,0]];for(const k of e>30?[.5,1]:[1])for(let i=0;i<16;i++)pts.push([Math.cos(i*Math.PI/8)*e*k,Math.sin(i*Math.PI/8)*e*k]);
+  for(const[ox,oy]of pts){const qx=(px+ox-x)/r,qy=(py+oy-y)/r;
   if(s.P.some(pl=>inPoly(qx,qy,pl)))return true}return false}
 
 // ---------- sound ----------
@@ -308,20 +309,20 @@ cv.addEventListener('pointerdown',e=>{
   if(st!=='play'||flies.length||wait>0||lives<=0)return;
   const rc=cv.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top,o=origin();
   const big=pw.big,homing=pw.homing,offs=[];
-  const h=Math.max(20,Math.min(W,H)*.056);
+  const h=Math.max(20,Math.min(W,H)*.056),bigR=big?1.5*(4*h+12):0;
   if(pw.triple){for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)offs.push([(i-j)*h,(i+j)*h])}else offs.push([0,0]);
   pw.big=false;pw.triple=false;pw.homing=false;
   const shot={missed:0,n:offs.length,done:0,scored:false,wi:false};
   const cd=Math.hypot(x-o.x,y-o.y),dur=.32+cd/Math.max(W,H)*.35,arc=50+cd*.22;
   for(const[ox,oy]of offs){const ex=x+ox,ey=y+oy,k=ox||oy;
-    flies.push({sx:o.x,sy:o.y,ex,ey,t:0,d:dur,arc,spin:offs.length>1?0:(ex<o.x?-1:1)*9,big,shot,homing:homing&&k===0})}
+    flies.push({sx:o.x,sy:o.y,ex,ey,t:0,d:dur,arc,spin:offs.length>1||big?0:(ex<o.x?-1:1)*9,big,bigR,shot,homing:homing&&k===0})}
   renderHud();sfx(.25,600,2400,.25,'bandpass');
 });
 const loseLife=(n,x,y)=>{lives=Math.max(0,lives-n);renderHud();checkEnd()};
-function land(f){const{ex,ey,big,shot}=f,e=big?26:6;shot.done++;
+function land(f){const{ex,ey,big,shot}=f,e=big?f.bigR*.85:6;shot.done++;
   const storm=shot.n>1;for(let i=0;i<(storm?4:14);i++)parts.push({x:ex,y:ey,vx:(Math.random()-.5)*360,vy:-Math.random()*300-60,r:3+Math.random()*4,l:.8});
   if(wait>0||st!=='play'){misses.push({x:ex,y:ey,s:mkSplat(10),a:1});return}
-  const sp=()=>mkSplat(Math.max(7,(big?2:1)*Math.min(T.r,60)*.3));
+  const sp=()=>mkSplat(big?Math.max(14,Math.min(T.r*.5,f.bigR*.3)):Math.max(7,Math.min(T.r,60)*.3));
   // bonus item flying across the top
   if(!f.homing&&B&&Math.hypot(ex-B.x,ey-(B.cy||B.y))<B.r+e){const ks=Object.keys(PU),k=ks[Math.floor(Math.random()*ks.length)];
     score+=250;inv[k]++;lives+=2;B=null;shot.scored=true;sfx(.3,1500,300,.5);tune([660,880,1100]);buzz(40);
@@ -335,7 +336,7 @@ function land(f){const{ex,ey,big,shot}=f,e=big?26:6;shot.done++;
     const fast=time-tStart<2.5,gain=100*(L+1)+(fast?100:0);score+=gain;shake=.35;wait=1.1;sfx(.35,1800,200,.6);buzz(60);
     if(fast){fastNext=true;setTimeout(()=>pop('Speed bonus incoming!',W/2,H*.3),250)}
     setTimeout(()=>tune([523,784]),120);pop(`+${gain}`,ex,ey-20);renderHud()}
-  else{misses.push({x:ex,y:ey,s:mkSplat(big?18:storm?7:10),a:1});if(!storm||shot.done===shot.n){sfx(.2,700,150,.4);buzz(20)}
+  else{misses.push({x:ex,y:ey,s:mkSplat(big?f.bigR*.3:storm?7:10),a:1});if(!storm||shot.done===shot.n){sfx(.2,700,150,.4);buzz(20)}
     // a poop storm counts as one miss, and only if none of its 25 poops hit anything
     if(shot.done===shot.n&&!shot.scored){pop('miss',ex,ey-16,'#fff');cause='miss';loseLife(1)}}
 }
@@ -382,7 +383,7 @@ function step(dt){
     if(B.t==='toilet')toilet(B.r);else{c.save();drawState(STATES.IL,B.r,false);c.restore()}c.restore();
     if(B.x<-80||B.x>W+80)B=null}
   for(const f of flies){f.t+=dt;if(f.homing&&T&&wait<=0){const k=Math.min(1,dt*10);f.ex+=(T.x-f.ex)*k;f.ey+=(T.y-f.ey)*k}const p=Math.min(1,f.t/f.d),x=f.sx+(f.ex-f.sx)*p,y=f.sy+(f.ey-f.sy)*p-Math.sin(Math.PI*p)*f.arc;
-    poop(x,y,(f.big?40:22)*(1-p*.45),f.spin*f.t)}
+    poop(x,y,f.big?f.bigR*(.5+.5*p):22*(1-p*.45),f.spin*f.t)}
   const landed=flies.filter(f=>f.t>=f.d);flies=flies.filter(f=>f.t<f.d);for(const f of landed)land(f)
   if(!flies.length&&st==='play'&&lives>0&&wait<=0){const o=origin();poop(o.x,o.y+Math.sin(time*4)*3,pw.big?36:24,0)}
   for(const q of parts){q.l-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.txt){c.globalAlpha=Math.max(0,Math.min(1,q.l*2));
