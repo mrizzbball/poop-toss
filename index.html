@@ -141,7 +141,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <button class="go" id="again">Try again</button>
   </div>
   <div class="pups" id="pups" hidden>
-    <button class="pu" data-k="triple" aria-label="Poop storm: next throw splits into 5">×5<small>storm</small><span class="ct"></span></button>
+    <button class="pu" data-k="triple" aria-label="Poop storm: next throw becomes a diamond of 25 poops">×25<small>storm</small><span class="ct"></span></button>
     <button class="pu" data-k="big" aria-label="Big poop: next throw is bigger">Big<small>poop</small><span class="ct"></span></button>
     <button class="pu" data-k="slow" aria-label="Slow motion for 10 seconds">Slow<small>10 sec</small><span class="ct"></span></button>
     <button class="pu" data-k="homing" aria-label="Homing poop: next throw curves into the target">Aim<small>homing</small><span class="ct"></span></button>
@@ -245,7 +245,7 @@ let st='start',L=0,score=0,lives=3,T=null,D=null,B=null,flies=[],misses=[],parts
 let tStart=0,fastNext=false,cause='',inv={triple:0,big:0,slow:0,homing:0},pw={triple:false,big:false,homing:false},slowT=0,stateN=0;
 try{best=+localStorage.getItem('pooptoss-best')||0}catch(e){}
 $('bestStart').textContent=best?`Your best on this phone: ${best}`:'';
-const PU={homing:{n:'Homing poop',d:'Your next throw curves into the target.'},triple:{n:'Poop storm',d:'Your next throw splits into 5.'},big:{n:'Big poop',d:'Your next throw is huge and easier to land.'},slow:{n:'Slow motion',d:'Everything moves at half speed for 10 seconds.'}};
+const PU={homing:{n:'Homing poop',d:'Your next throw curves into the target.'},triple:{n:'Poop storm',d:'Your next throw becomes a diamond of 25 poops.'},big:{n:'Big poop',d:'Your next throw is huge and easier to land.'},slow:{n:'Slow motion',d:'Everything moves at half speed for 10 seconds.'}};
 const unit=()=>Math.min(W,H*.9);
 // side: 0 = whole width, -1 = left half, 1 = right half
 const bounds=(r,side=0)=>{let x0=r+10,x1=W-r-10;if(side<0)x1=Math.max(x0,W/2-r-6);if(side>0)x0=Math.min(x1,W/2+r+6);
@@ -307,15 +307,19 @@ const origin=()=>({x:W/2,y:H-48});
 cv.addEventListener('pointerdown',e=>{
   if(st!=='play'||flies.length||wait>0||lives<=0)return;
   const rc=cv.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top,o=origin();
-  const big=pw.big,homing=pw.homing,offs=pw.triple?[-2,-1,0,1,2]:[0];pw.big=false;pw.triple=false;pw.homing=false;
-  const shot={missed:0,n:offs.length,done:0,scored:false};
-  for(const k of offs){const ex=x+k*Math.max(28,W*.08),dist=Math.hypot(ex-o.x,y-o.y);
-    flies.push({sx:o.x,sy:o.y,ex,ey:y,t:0,d:.32+dist/Math.max(W,H)*.35,arc:50+dist*.22,spin:(ex<o.x?-1:1)*9,big,shot,homing:homing&&k===0})}
+  const big=pw.big,homing=pw.homing,offs=[];
+  const h=Math.max(16,Math.min(W,H)*.045);
+  if(pw.triple){for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)offs.push([(i-j)*h,(i+j)*h])}else offs.push([0,0]);
+  pw.big=false;pw.triple=false;pw.homing=false;
+  const shot={missed:0,n:offs.length,done:0,scored:false,wi:false};
+  const cd=Math.hypot(x-o.x,y-o.y),dur=.32+cd/Math.max(W,H)*.35,arc=50+cd*.22;
+  for(const[ox,oy]of offs){const ex=x+ox,ey=y+oy,k=ox||oy;
+    flies.push({sx:o.x,sy:o.y,ex,ey,t:0,d:dur,arc,spin:(ex<o.x?-1:1)*9,big,shot,homing:homing&&k===0})}
   renderHud();sfx(.25,600,2400,.25,'bandpass');
 });
 const loseLife=(n,x,y)=>{lives=Math.max(0,lives-n);renderHud();checkEnd()};
 function land(f){const{ex,ey,big,shot}=f,e=big?26:6;shot.done++;
-  for(let i=0;i<14;i++)parts.push({x:ex,y:ey,vx:(Math.random()-.5)*360,vy:-Math.random()*300-60,r:3+Math.random()*4,l:.8});
+  const storm=shot.n>1;for(let i=0;i<(storm?4:14);i++)parts.push({x:ex,y:ey,vx:(Math.random()-.5)*360,vy:-Math.random()*300-60,r:3+Math.random()*4,l:.8});
   if(wait>0||st!=='play'){misses.push({x:ex,y:ey,s:mkSplat(10),a:1});return}
   const sp=()=>mkSplat(Math.max(7,(big?2:1)*Math.min(T.r,60)*.3));
   // bonus item flying across the top
@@ -323,6 +327,7 @@ function land(f){const{ex,ey,big,shot}=f,e=big?26:6;shot.done++;
     score+=250;inv[k]++;lives+=2;B=null;shot.scored=true;sfx(.3,1500,300,.5);tune([660,880,1100]);buzz(40);
     pop(`+250 · +2 misses · ${PU[k].n}`,ex,ey-20);renderHud();return}
   if(!f.homing&&D&&hitState(D.s,D.x,D.y,D.r,ex,ey,e)){const s=sp();s.dx=ex-D.x;s.dy=ey-D.y;D.splats.push(s);shot.scored=true;
+    if(shot.wi)return;shot.wi=true; // one storm only costs the Wisconsin penalty once
     cause='wi';shake=.5;sfx(.4,400,80,.6);tune([392,330,262],140);buzz([80,60,80]);
     pop('Wisconsin! 2 misses',ex,ey-20,'#ffb3a7');loseLife(2);return}
   const hit=f.homing||(T.state?hitState(T.state,T.x,T.y,T.r,ex,ey,e):Math.hypot(ex-T.x,ey-T.y)<T.r*.9+e);
@@ -330,8 +335,8 @@ function land(f){const{ex,ey,big,shot}=f,e=big?26:6;shot.done++;
     const fast=time-tStart<2.5,gain=100*(L+1)+(fast?100:0);score+=gain;shake=.35;wait=1.1;sfx(.35,1800,200,.6);buzz(60);
     if(fast){fastNext=true;setTimeout(()=>pop('Speed bonus incoming!',W/2,H*.3),250)}
     setTimeout(()=>tune([523,784]),120);pop(`+${gain}`,ex,ey-20);renderHud()}
-  else{misses.push({x:ex,y:ey,s:mkSplat(big?18:10),a:1});sfx(.2,700,150,.4);buzz(20);
-    // a poop storm counts as one miss, and only if none of its 5 poops hit anything
+  else{misses.push({x:ex,y:ey,s:mkSplat(big?18:storm?7:10),a:1});if(!storm||shot.done===shot.n){sfx(.2,700,150,.4);buzz(20)}
+    // a poop storm counts as one miss, and only if none of its 25 poops hit anything
     if(shot.done===shot.n&&!shot.scored){pop('miss',ex,ey-16,'#fff');cause='miss';loseLife(1)}}
 }
 function checkEnd(){if(lives<=0&&st==='play'){wait=.9;st='ending';flies=[]}}

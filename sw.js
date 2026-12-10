@@ -1,5 +1,5 @@
 // Keeps the game playable offline. Bump VERSION whenever you change a file so phones pick up the update.
-const VERSION = 'poop-toss-v9';
+const VERSION = 'poop-toss-v10';
 const FILES = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'press/billy.jpg', 'press/katie.jpg', 'press/tony.jpg', 'press/chairman.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
