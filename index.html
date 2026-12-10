@@ -308,13 +308,13 @@ cv.addEventListener('pointerdown',e=>{
   if(st!=='play'||flies.length||wait>0||lives<=0)return;
   const rc=cv.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top,o=origin();
   const big=pw.big,homing=pw.homing,offs=[];
-  const h=Math.max(16,Math.min(W,H)*.045);
+  const h=Math.max(20,Math.min(W,H)*.056);
   if(pw.triple){for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)offs.push([(i-j)*h,(i+j)*h])}else offs.push([0,0]);
   pw.big=false;pw.triple=false;pw.homing=false;
   const shot={missed:0,n:offs.length,done:0,scored:false,wi:false};
   const cd=Math.hypot(x-o.x,y-o.y),dur=.32+cd/Math.max(W,H)*.35,arc=50+cd*.22;
   for(const[ox,oy]of offs){const ex=x+ox,ey=y+oy,k=ox||oy;
-    flies.push({sx:o.x,sy:o.y,ex,ey,t:0,d:dur,arc,spin:(ex<o.x?-1:1)*9,big,shot,homing:homing&&k===0})}
+    flies.push({sx:o.x,sy:o.y,ex,ey,t:0,d:dur,arc,spin:offs.length>1?0:(ex<o.x?-1:1)*9,big,shot,homing:homing&&k===0})}
   renderHud();sfx(.25,600,2400,.25,'bandpass');
 });
 const loseLife=(n,x,y)=>{lives=Math.max(0,lives-n);renderHud();checkEnd()};
