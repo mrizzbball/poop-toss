@@ -319,27 +319,27 @@ cv.addEventListener('pointerdown',e=>{
   renderHud();sfx(.25,600,2400,.25,'bandpass');
 });
 const loseLife=(n,x,y)=>{lives=Math.max(0,lives-n);renderHud();checkEnd()};
+// Each poop only records what it touched; once every poop of the throw has landed, settle() scores the throw as a whole.
+// Rule: touching Illinois (or any target) counts as a hit, and touching Wisconsin also costs 2 misses, once per throw.
 function land(f){const{ex,ey,big,shot}=f,e=big?f.bigR*.85:6;shot.done++;
   const storm=shot.n>1;for(let i=0;i<(storm?4:14);i++)parts.push({x:ex,y:ey,vx:(Math.random()-.5)*360,vy:-Math.random()*300-60,r:3+Math.random()*4,l:.8});
-  if(wait>0||st!=='play'){misses.push({x:ex,y:ey,s:mkSplat(10),a:1});return}
-  const sp=()=>mkSplat(big?Math.max(14,Math.min(T.r*.5,f.bigR*.3)):Math.max(7,Math.min(T.r,60)*.3));
-  // bonus item flying across the top
-  if(!f.homing&&B&&Math.hypot(ex-B.x,ey-(B.cy||B.y))<B.r+e){const ks=Object.keys(PU),k=ks[Math.floor(Math.random()*ks.length)];
-    score+=250;inv[k]++;lives+=2;B=null;shot.scored=true;sfx(.3,1500,300,.5);tune([660,880,1100]);buzz(40);
-    pop(`+250 · +2 misses · ${PU[k].n}`,ex,ey-20);renderHud();return}
-  if(!f.homing&&D&&hitState(D.s,D.x,D.y,D.r,ex,ey,e)){const s=sp();s.dx=ex-D.x;s.dy=ey-D.y;D.splats.push(s);shot.scored=true;
-    if(shot.wi)return;shot.wi=true; // one storm only costs the Wisconsin penalty once
-    cause='wi';shake=.5;sfx(.4,400,80,.6);tune([392,330,262],140);buzz([80,60,80]);
-    pop('Wisconsin! 2 misses',ex,ey-20,'#ffb3a7');loseLife(2);return}
-  const hit=f.homing||(T.state?hitState(T.state,T.x,T.y,T.r,ex,ey,e):Math.hypot(ex-T.x,ey-T.y)<T.r*.9+e);
-  if(hit){const s=sp();s.dx=ex-T.x;s.dy=ey-T.y;T.splats.push(s);shot.scored=true;
-    const fast=time-tStart<2.5,gain=100*(L+1)+(fast?100:0);score+=gain;shake=.35;wait=1.1;sfx(.35,1800,200,.6);buzz(60);
+  if(st!=='play'||wait>0){misses.push({x:ex,y:ey,s:mkSplat(10),a:1});return}
+  const sz=big?Math.max(14,Math.min(T.r*.5,f.bigR*.3)):Math.max(7,Math.min(T.r,60)*.3);let touched=false;
+  if(!f.homing&&B&&!shot.bonus&&Math.hypot(ex-B.x,ey-(B.cy||B.y))<B.r+e){shot.bonus={x:ex,y:ey};touched=true}
+  if(!f.homing&&D&&hitState(D.s,D.x,D.y,D.r,ex,ey,e)){const s=mkSplat(sz);s.dx=ex-D.x;s.dy=ey-D.y;D.splats.push(s);if(!shot.wi)shot.wi={x:ex,y:ey};touched=true}
+  if(f.homing||(T.state?hitState(T.state,T.x,T.y,T.r,ex,ey,e):Math.hypot(ex-T.x,ey-T.y)<T.r*.9+e)){const s=mkSplat(sz);s.dx=ex-T.x;s.dy=ey-T.y;T.splats.push(s);if(!shot.hit)shot.hit={x:ex,y:ey};touched=true}
+  if(!touched)misses.push({x:ex,y:ey,s:mkSplat(big?f.bigR*.3:storm?7:10),a:1});
+  if(shot.done===shot.n)settle(shot)}
+function settle(shot){
+  if(shot.bonus){const{x,y}=shot.bonus,ks=Object.keys(PU),k=ks[Math.floor(Math.random()*ks.length)];
+    score+=250;inv[k]++;lives+=2;B=null;sfx(.3,1500,300,.5);tune([660,880,1100]);buzz(40);pop(`+250 · +2 misses · ${PU[k].n}`,x,y-20)}
+  if(shot.hit){const{x,y}=shot.hit,fast=time-tStart<2.5,gain=100*(L+1)+(fast?100:0);score+=gain;shake=.35;wait=1.1;sfx(.35,1800,200,.6);buzz(60);
     if(fast){fastNext=true;setTimeout(()=>pop('Speed bonus incoming!',W/2,H*.3),250)}
-    setTimeout(()=>tune([523,784]),120);pop(`+${gain}`,ex,ey-20);renderHud()}
-  else{misses.push({x:ex,y:ey,s:mkSplat(big?f.bigR*.3:storm?7:10),a:1});if(!storm||shot.done===shot.n){sfx(.2,700,150,.4);buzz(20)}
-    // a poop storm counts as one miss, and only if none of its 25 poops hit anything
-    if(shot.done===shot.n&&!shot.scored){pop('miss',ex,ey-16,'#fff');cause='miss';loseLife(1)}}
-}
+    setTimeout(()=>tune([523,784]),120);pop(`+${gain}`,x,y-20)}
+  if(shot.wi){const{x,y}=shot.wi;cause='wi';shake=.5;sfx(.4,400,80,.6);setTimeout(()=>tune([392,330,262],140),shot.hit?350:0);buzz([80,60,80]);
+    pop('Wisconsin! 2 misses',x,y-(shot.hit?60:20),'#ffb3a7');renderHud();loseLife(2);return}  // the Illinois points above still count, even if this ends the game
+  if(!shot.bonus&&!shot.hit){const f=misses[misses.length-1]||{x:W/2,y:H/2};sfx(.2,700,150,.4);buzz(20);pop('miss',f.x,f.y-16,'#fff');cause='miss';loseLife(1);return}
+  renderHud()}
 function checkEnd(){if(lives<=0&&st==='play'){wait=.9;st='ending';flies=[]}}
 function gameOver(){st='over';tune([330,220],180);renderHud();
   if(score>best){best=score;try{localStorage.setItem('pooptoss-best',best)}catch(e){}}
